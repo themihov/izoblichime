@@ -71,7 +71,7 @@ func (a *App) getBuyerNetwork(c *gin.Context) {
 			supplier_eik,
 			MAX(supplier_name) AS supplier_name,
 			COUNT(*) AS contract_count,
-			SUM(contract_value) AS total_value
+			SUM(`+valueBGN+`) AS total_value
 		FROM contracts_unified
 		WHERE buyer_eik = ? AND supplier_eik IS NOT NULL
 		GROUP BY supplier_eik
@@ -147,7 +147,7 @@ func (a *App) getSupplierNetwork(c *gin.Context) {
 			buyer_eik,
 			MAX(buyer_name) AS buyer_name,
 			COUNT(*) AS contract_count,
-			SUM(contract_value) AS total_value
+			SUM(`+valueBGN+`) AS total_value
 		FROM contracts_unified
 		WHERE supplier_eik = ? AND buyer_eik IS NOT NULL
 		GROUP BY buyer_eik

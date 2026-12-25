@@ -1,16 +1,21 @@
 name: Deploy
 
+# Every push and pull request is checked and built.
+# Deployment only runs on main, and only once the repository variable
+# DEPLOY_ENABLED is set to "true" (see "Deployment" in the README).
 on:
   push:
     branches: [main]
+  pull_request:
 
 env:
   DEPLOY_USER: root
   DEPLOY_PATH: /opt/izoblichi
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  build:
+    # Pinned so the binary's glibc is not newer than the server's
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout
@@ -35,13 +40,37 @@ jobs:
         working-directory: src/frontend
         run: bun install --frozen-lockfile
 
+      - name: Lint and type-check frontend
+        working-directory: src/frontend
+        run: |
+          bun run check
+          bun run lint
+
       - name: Build frontend
         working-directory: src/frontend
         env:
-          VITE_API_BASE: ${{ secrets.VITE_API_BASE }}
+          VITE_API_BASE: ${{ vars.VITE_API_BASE || 'https://api.izoblichi.me/api/v1' }}
         run: bun run build
 
-      # ── Deploy ───────────────────────────────────────────────────────────
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: |
+            src/bin/backend/backend
+            src/frontend/build
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download build
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+
       - name: Configure SSH
         run: |
           mkdir -p ~/.ssh
@@ -53,22 +82,22 @@ jobs:
         run: |
           rsync -az \
             -e "ssh -i ~/.ssh/deploy_key" \
-            src/bin/backend/backend \
-            ${{ env.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ env.DEPLOY_PATH }}/backend
+            bin/backend/backend \
+            ${{ env.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ env.DEPLOY_PATH }}/backend/backend
 
       - name: Sync frontend build
         run: |
           rsync -az --delete \
             -e "ssh -i ~/.ssh/deploy_key" \
-            src/frontend/build/ \
-            ${{ env.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ env.DEPLOY_PATH }}/frontend/
+            frontend/build/ \
+            ${{ env.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${{ env.DEPLOY_PATH }}/frontend/build/
 
       - name: Restart services
         run: |
           ssh -i ~/.ssh/deploy_key \
             ${{ env.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
-            "chmod +x ${{ env.DEPLOY_PATH }}/backend && \
-             systemctl restart izoblichi-api izoblichi-frontend && \
-             systemctl is-active --quiet izoblichi-api && \
+            "chmod +x ${{ env.DEPLOY_PATH }}/backend/backend && \
+             systemctl restart izoblichi-backend izoblichi-frontend && \
+             systemctl is-active --quiet izoblichi-backend && \
              systemctl is-active --quiet izoblichi-frontend && \
              echo 'Both services running.'"

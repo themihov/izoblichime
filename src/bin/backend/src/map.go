@@ -8,15 +8,15 @@ import (
 )
 
 type MapBuyer struct {
-	EIK                string   `json:"eik"`
-	Name               string   `json:"name"`
-	AddressLocality    *string  `json:"address_locality"`
-	AddressRegion      *string  `json:"address_region"`
-	TotalContracts     int64    `json:"total_contracts"`
-	TotalValueBGN      float64  `json:"total_value_bgn"`
-	NoBidCount         int64    `json:"no_bid_count"`
-	NearThresholdCount int64    `json:"near_threshold_count"`
-	RiskScore          float64  `json:"risk_score"`
+	EIK                string  `json:"eik"`
+	Name               string  `json:"name"`
+	AddressLocality    *string `json:"address_locality"`
+	AddressRegion      *string `json:"address_region"`
+	TotalContracts     int64   `json:"total_contracts"`
+	TotalValueBGN      float64 `json:"total_value_bgn"`
+	NoBidCount         int64   `json:"no_bid_count"`
+	NearThresholdCount int64   `json:"near_threshold_count"`
+	RiskScore          float64 `json:"risk_score"`
 }
 
 type MapBuyersResponse struct {
@@ -31,7 +31,7 @@ func (a *App) getMapBuyers(c *gin.Context) {
 				buyer_eik,
 				MAX(buyer_name) AS buyer_name,
 				COUNT(*) AS total_contracts,
-				SUM(CASE WHEN currency = 'BGN' THEN contract_value ELSE 0 END) AS total_value_bgn,
+				COALESCE(SUM(`+valueBGN+`), 0) AS total_value_bgn,
 				SUM(CASE WHEN bid_count <= 1 THEN 1 ELSE 0 END) AS no_bid_count,
 				SUM(CASE WHEN currency = 'BGN'
 				         AND contract_value BETWEEN ? AND ?
