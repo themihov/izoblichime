@@ -2,7 +2,11 @@
 
 **Правим невидимото в обществените поръчки видимо.** Търсене, профили, карта и автоматично открити аномалии в над 116 000 договора.
 
-Izoblichi.me turns Bulgaria's public procurement data into something anyone can search and question. It loads official contract records into an analytical database, flags patterns worth a closer look, and presents them in a fast web interface. Built by a team during a hackathon, which it won.
+Izoblichi.me turns Bulgaria's public procurement data into something anyone can search and question. It loads official contract records into an analytical database, flags patterns worth a closer look, and presents them in a fast web interface.
+
+## About the project
+
+This is a hackathon project, and it won. It was built by a team of three. [@themihov](https://github.com/themihov) came up with the idea, led the project and did most of the implementation.
 
 ![Anomaly explorer](docs/anomalies.png)
 
@@ -54,12 +58,7 @@ VITE_API_BASE=http://localhost:8080/api/v1 bun run dev
 
 ## Deployment
 
-1. On an x86-64 Linux server, install nginx and run `deploy/setup.sh` as root.
-2. Copy the database to `/opt/izoblichi/data/procurement.duckdb`.
-3. Install `deploy/nginx.conf`, point the DNS records at the server, then add HTTPS with certbot (command in the file).
-4. In the GitHub repository settings, add the secrets `DEPLOY_HOST` and `DEPLOY_SSH_KEY`, and the variable `DEPLOY_ENABLED` = `true`. Set the variable `VITE_API_BASE` if the API is not at `https://api.izoblichi.me/api/v1`.
-
-Every push to `main` is then checked, built and deployed.
+[deploy/INSTALL.md](deploy/INSTALL.md) covers a full server install, step by step. To deploy automatically on every push to `main` afterwards, add the repository secrets `DEPLOY_HOST` and `DEPLOY_SSH_KEY` and the variable `DEPLOY_ENABLED` = `true`. Set the variable `VITE_API_BASE` if the API is not at `https://api.izoblichi.me/api/v1`.
 
 ## Data notes
 
