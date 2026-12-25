@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import type { PageData } from './$types';
+	import { resolve } from '$app/paths';
+	import type { MapBuyer } from '$lib/types';
 	import { getCityCoords, normalizeCity } from '$lib/cities';
 
 	let { data }: { data: PageData } = $props();
@@ -10,15 +12,16 @@
 		city: string;
 		lat: number;
 		lng: number;
-		buyers: any;
+		buyers: MapBuyer[];
 		totalValueBGN: number;
 		totalContracts: number;
 		avgRiskScore: number;
 		noBidCount: number;
 	}
 
-	function buildCityGroups(buyers: any): CityGroup[] {
-		const map = new Map<string, { city: string; lat: number; lng: number; buyers: any }>();
+	function buildCityGroups(buyers: MapBuyer[]): CityGroup[] {
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local, never rendered
+		const map = new Map<string, { city: string; lat: number; lng: number; buyers: MapBuyer[] }>();
 		for (const b of buyers) {
 			const coords = getCityCoords(b.address_locality);
 			if (!coords) continue;
@@ -36,7 +39,9 @@
 		});
 	}
 
+	// svelte-ignore state_referenced_locally
 	const cityGroups = buildCityGroups(data.mapData.items);
+	// svelte-ignore state_referenced_locally
 	const unmappedBuyers = data.mapData.items.filter((b) => !getCityCoords(b.address_locality));
 
 	const maxValue = Math.max(...cityGroups.map((g) => g.totalValueBGN));
@@ -58,7 +63,7 @@
 	const fmtEur = (n: number) => fmt(n / 1.95583) + ' €';
 
 	let mapEl: HTMLDivElement;
-	let map: any; // typed as any since L is now dynamically imported
+	let map: import('leaflet').Map | undefined;
 	let selectedCity: CityGroup | null = $state(null);
 	let showUnmapped = $state(false);
 
@@ -67,7 +72,7 @@
 		const L = await import('leaflet');
 		await import('leaflet/dist/leaflet.css');
 
-		map = L.map(mapEl, {
+		const leafletMap = L.map(mapEl, {
 			center: [42.73, 25.48],
 			zoom: 7,
 			zoomControl: true
@@ -76,7 +81,9 @@
 		L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
 			attribution: '© OpenStreetMap © CARTO',
 			maxZoom: 18
-		}).addTo(map);
+		}).addTo(leafletMap);
+
+		map = leafletMap;
 
 		for (const g of cityGroups) {
 			const radius = bubbleRadius(g.totalValueBGN);
@@ -88,7 +95,7 @@
 				fillOpacity: 0.72,
 				color: '#fff',
 				weight: 1.5
-			}).addTo(map);
+			}).addTo(leafletMap);
 
 			circle.bindTooltip(
 				`<strong>${g.city}</strong><br>${fmtEur(g.totalValueBGN)}<br>${g.buyers.length} купувача`,

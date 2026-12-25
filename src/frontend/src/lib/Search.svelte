@@ -5,7 +5,7 @@
 	import { resolve } from '$app/paths';
 
 	let query = $state('');
-	let results: AutocompleteResponse | null = $state(null);
+	let results = $state<AutocompleteResponse | null>(null);
 	let loading = $state(false);
 	let open = $state(false);
 	let activeIndex = $state(-1);
@@ -49,7 +49,9 @@
 
 	function navigate(href: string) {
 		open = false;
-		goto(resolve(href));
+		// href is already resolved by the caller
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(href);
 	}
 
 	function submit() {

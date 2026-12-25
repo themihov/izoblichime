@@ -262,7 +262,7 @@ func (a *App) getAnomalies(c *gin.Context) {
 					buyer_eik, buyer_name,
 					supplier_eik, supplier_name,
 					COUNT(*) AS wins,
-					SUM(contract_value) AS total_val,
+					SUM(` + valueBGN + `) AS total_val,
 					SUM(COUNT(*)) OVER (PARTITION BY buyer_eik) AS total_buyer
 				FROM contracts_unified
 				` + domWhere + `
@@ -324,7 +324,7 @@ func (a *App) getAnomalies(c *gin.Context) {
 					year,
 					COUNT(*) AS year_wins,
 					SUM(CASE WHEN bid_count <= 1 THEN 1 ELSE 0 END) AS year_no_bid,
-					SUM(contract_value) AS year_value
+					SUM(` + valueBGN + `) AS year_value
 				FROM contracts_unified
 				` + raWhere + `
 				GROUP BY buyer_eik, buyer_name, supplier_eik, supplier_name, year

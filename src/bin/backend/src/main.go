@@ -18,6 +18,11 @@ import (
 // sb is the package-level squirrel builder using DuckDB's '?' placeholder format.
 var sb = sq.StatementBuilder.PlaceholderFormat(sq.Question)
 
+// valueBGN is a SQL expression giving a contract's value in BGN. The 2026 OCDS data
+// is mostly in EUR, so amounts must be converted at the fixed rate (1 EUR = 1.95583 BGN)
+// before they are summed. Other currencies yield NULL and are left out of totals.
+const valueBGN = `(CASE currency WHEN 'BGN' THEN contract_value WHEN 'EUR' THEN contract_value * 1.95583 END)`
+
 type App struct {
 	db     *sqlx.DB
 	dbPath string // cleaned path without query params, for os.Stat
@@ -56,7 +61,7 @@ func main() {
 
 		var lastUpdated sql.NullTime
 		if err := app.db.QueryRow(`SELECT MAX(source_file_date) FROM ocds_releases`).Scan(&lastUpdated); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error:": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 			return
 		}
 

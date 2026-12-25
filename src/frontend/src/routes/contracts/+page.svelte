@@ -8,7 +8,14 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let filters = $state(data.filters);
+	// Editable copy of the URL filters, re-synced after every navigation
+	// ($derived is not deeply reactive, which bind:value on the fields needs)
+	// svelte-ignore state_referenced_locally
+	// eslint-disable-next-line svelte/prefer-writable-derived
+	let filters = $state({ ...data.filters });
+	$effect.pre(() => {
+		filters = { ...data.filters };
+	});
 
 	let q = $derived(filters.q);
 	let sortBy = $derived(filters.sort_by);
@@ -209,7 +216,7 @@
 </div>
 
 <!-- Results summary -->
-<div class="flex items-center justify-between py-3">
+<div class="flex flex-wrap items-center justify-between gap-y-3 py-3">
 	<p class="font-mono text-xs text-base-content/40">
 		Показани {(contracts.page - 1) * contracts.per_page + 1}–{Math.min(
 			contracts.page * contracts.per_page,
@@ -346,7 +353,7 @@
 
 <!-- Pagination -->
 {#if totalPages > 1}
-	<div class="flex items-center justify-between py-6">
+	<div class="flex flex-wrap items-center justify-between gap-y-3 py-6">
 		<button
 			disabled={page <= 1}
 			onclick={() => {
@@ -358,7 +365,7 @@
 			← Предишна
 		</button>
 
-		<div class="flex items-center gap-1">
+		<div class="flex flex-wrap items-center gap-1">
 			{#each pages as page_index, idx (page_index === -1 ? `ellipsis-${idx}` : page_index)}
 				{#if page_index === -1}
 					<span class="px-1 font-mono text-xs text-base-content/20">…</span>

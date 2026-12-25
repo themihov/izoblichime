@@ -41,7 +41,7 @@ func (a *App) getTimeseries(c *gin.Context) {
 			year,
 			EXTRACT(MONTH FROM contract_date)::BIGINT AS month,
 			COUNT(*) AS contract_count,
-			SUM(CASE WHEN currency = 'BGN' THEN contract_value ELSE 0 END) AS total_value_bgn,
+			COALESCE(SUM(` + valueBGN + `), 0) AS total_value_bgn,
 			SUM(CASE WHEN bid_count <= 1 THEN 1 ELSE 0 END) AS no_bid_count,
 			SUM(CASE WHEN bid_count > 1 THEN 1 ELSE 0 END) AS competitive_count
 		FROM contracts_unified
@@ -78,7 +78,7 @@ func (a *App) getStats(c *gin.Context) {
 	if err := a.db.QueryRow(
 		`
 		SELECT COUNT(*),
-		       SUM(CASE WHEN currency = 'BGN' THEN contract_value ELSE NULL END),
+		       COALESCE(SUM(`+valueBGN+`), 0),
 		       COUNT(DISTINCT buyer_eik),
 		       COUNT(DISTINCT supplier_eik)
 		FROM contracts_unified`,
@@ -88,7 +88,7 @@ func (a *App) getStats(c *gin.Context) {
 	}
 
 	rows, err := a.db.Query(`
-		SELECT year, COUNT(*), SUM(contract_value)
+		SELECT year, COUNT(*), SUM(` + valueBGN + `)
 		FROM contracts_unified WHERE year IS NOT NULL
 		GROUP BY year ORDER BY year`)
 	if err != nil {

@@ -75,7 +75,7 @@ func (a *App) getBuyer(c *gin.Context) {
 	var totalContracts int64
 	var totalValue sql.NullFloat64
 	if err := a.db.QueryRow(
-		`SELECT COUNT(*), SUM(contract_value) FROM contracts_unified WHERE buyer_eik = ?`, eik,
+		`SELECT COUNT(*), SUM(`+valueBGN+`) FROM contracts_unified WHERE buyer_eik = ?`, eik,
 	).Scan(&totalContracts, &totalValue); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -90,7 +90,7 @@ func (a *App) getBuyer(c *gin.Context) {
 		SELECT
 			supplier_eik, supplier_name,
 			COUNT(*) AS wins,
-			SUM(contract_value) AS total_val,
+			SUM(`+valueBGN+`) AS total_val,
 			COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS pct
 		FROM contracts_unified
 		WHERE buyer_eik = ? AND supplier_eik IS NOT NULL
@@ -130,7 +130,7 @@ func (a *App) getBuyer(c *gin.Context) {
 	rows.Close()
 
 	yearRows, err := a.db.Query(`
-		SELECT year, COUNT(*), SUM(contract_value)
+		SELECT year, COUNT(*), SUM(`+valueBGN+`)
 		FROM contracts_unified WHERE buyer_eik = ? AND year IS NOT NULL
 		GROUP BY year ORDER BY year`, eik)
 	if err != nil {
@@ -220,7 +220,7 @@ func (a *App) getSupplier(c *gin.Context) {
 	var totalWins int64
 	var totalValue sql.NullFloat64
 	if err := a.db.QueryRow(
-		`SELECT COUNT(*), SUM(contract_value) FROM contracts_unified WHERE supplier_eik = ?`, eik,
+		`SELECT COUNT(*), SUM(`+valueBGN+`) FROM contracts_unified WHERE supplier_eik = ?`, eik,
 	).Scan(&totalWins, &totalValue); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -235,7 +235,7 @@ func (a *App) getSupplier(c *gin.Context) {
 		SELECT
 			buyer_eik, buyer_name,
 			COUNT(*) AS wins,
-			SUM(contract_value) AS total_val,
+			SUM(`+valueBGN+`) AS total_val,
 			COUNT(*) * 100.0 / SUM(COUNT(*)) OVER () AS pct
 		FROM contracts_unified
 		WHERE supplier_eik = ? AND buyer_eik IS NOT NULL
@@ -273,7 +273,7 @@ func (a *App) getSupplier(c *gin.Context) {
 	rows.Close()
 
 	yearRows, err := a.db.Query(`
-		SELECT year, COUNT(*), SUM(contract_value)
+		SELECT year, COUNT(*), SUM(`+valueBGN+`)
 		FROM contracts_unified WHERE supplier_eik = ? AND year IS NOT NULL
 		GROUP BY year ORDER BY year`, eik)
 	if err != nil {

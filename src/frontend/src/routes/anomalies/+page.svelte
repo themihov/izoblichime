@@ -14,7 +14,14 @@
 
 	let { data }: { data: PageData } = $props();
 
-	let filters = $state(data.filters);
+	// Editable copy of the URL filters, re-synced after every navigation
+	// ($derived is not deeply reactive, which bind:value on the fields needs)
+	// svelte-ignore state_referenced_locally
+	// eslint-disable-next-line svelte/prefer-writable-derived
+	let filters = $state({ ...data.filters });
+	$effect.pre(() => {
+		filters = { ...data.filters };
+	});
 
 	const type = $derived<AnomalyType>(filters.type ?? 'near_threshold');
 	const page = $derived(filters.page ?? 1);
@@ -148,7 +155,7 @@
 <!-- Filters -->
 <div class="border-b border-base-content/15 py-5">
 	<div class="flex flex-wrap items-end gap-3">
-		{#each [{ id: 'yearFrom', label: 'Година от', key: 'year_from', placeholder: '2020' }, { id: 'yearTo', label: 'Година до', key: 'year_to', placeholder: '2026' }] as filter (filter.id)}
+		{#each [{ id: 'yearFrom', label: 'Година от', key: 'year_from', placeholder: '2020' }, { id: 'yearTo', label: 'Година до', key: 'year_to', placeholder: '2026' }] as const as filter (filter.id)}
 			<div style="min-width:90px">
 				<label
 					for={filter.id}
@@ -182,7 +189,7 @@
 </div>
 
 <!-- Results summary -->
-<div class="flex items-center justify-between py-3">
+<div class="flex flex-wrap items-center justify-between gap-y-3 py-3">
 	<p class="font-mono text-xs text-base-content/40">
 		Показани {(section.page - 1) * section.per_page + 1}–{Math.min(
 			section.page * section.per_page,
@@ -386,7 +393,7 @@
 {/if}
 
 {#if totalPages > 1}
-	<div class="flex items-center justify-between py-6">
+	<div class="flex flex-wrap items-center justify-between gap-y-3 py-6">
 		<button
 			disabled={page <= 1}
 			onclick={() => {
@@ -398,7 +405,7 @@
 			← Предишна
 		</button>
 
-		<div class="flex items-center gap-1">
+		<div class="flex flex-wrap items-center gap-1">
 			{#each pages as page_index, idx (page_index === -1 ? `ellipsis-${idx}` : page_index)}
 				{#if page_index === -1}
 					<span class="px-1 font-mono text-xs text-base-content/20">…</span>

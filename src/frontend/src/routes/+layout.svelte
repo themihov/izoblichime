@@ -1,11 +1,12 @@
 <script lang="ts">
 	import '../app.css';
+	import type { Snippet } from 'svelte';
 	import type { LayoutData } from './$types';
 	import { onNavigate } from '$app/navigation';
 	import { formatDate } from '$lib/formatting';
 	import { resolve } from '$app/paths';
 	const tickerEntries = ['Купувачи', 'Анализ', 'Прозрачност'];
-	let { children, data }: { children; data: LayoutData } = $props();
+	let { children, data }: { children: Snippet; data: LayoutData } = $props();
 
 	onNavigate((navigation) => {
 		if (!document.startViewTransition) return;
